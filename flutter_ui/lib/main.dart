@@ -15,8 +15,11 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
-/// 无彩色：这一版不做配色，只留黑白灰。所有的色调都由这一个近乎中性的种子生成，
-/// 主色、容器、描边都是灰阶，不再有品牌橙。
+/// 无彩色：这一版不做配色，只留黑白灰。
+///
+/// 这里有个坑：只把种子设成灰色是不够的 —— `fromSeed` 会沿用种子的**色相**、再按每种
+/// 色板固定的彩度重算，纯灰种子（色相 0 = 红）会算出一条偏红的撞色。真无彩色必须显式
+/// 指定 [DynamicSchemeVariant.monochrome]。
 const Color neutralSeed = Color(0xFF202020);
 
 /// 壳的版本号；出包时安卓侧的 versionName 由 CI 覆盖。
@@ -47,6 +50,7 @@ ThemeData buildTheme(Brightness brightness) {
   final ColorScheme scheme = ColorScheme.fromSeed(
     seedColor: neutralSeed,
     brightness: brightness,
+    dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
   );
   return ThemeData(
     colorScheme: scheme,
