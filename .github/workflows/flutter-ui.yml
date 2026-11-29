@@ -62,9 +62,16 @@ jobs:
           cp "$RUNNER_TEMP/wrap/gradlew" "$RUNNER_TEMP/wrap/gradlew.bat" "$GITHUB_WORKSPACE/flutter_ui/android/"
           chmod +x "$GITHUB_WORKSPACE/flutter_ui/android/gradlew"
 
-      # 版本号与插件模块同一套：26.11.1-Dev.N，versionCode = 年*1e7 + 月*1e5 + 修订*1e3 + N。
-      # N 取两个工作流在 dev 上的成功次数之和 + 1，所以它一直比旧包（Dev.25x）大，
-      # 将来把壳改成 .plus 去接替旧包时，系统不会因为 versionCode 变小而拒绝升级。
+      # Same numbering as the plugin module: 26.11.1-Dev.N, with
+      # versionCode = year*1e7 + month*1e5 + revision*1e3 + N.
+      #
+      # N is the larger of two counters, because the two apps have to stay comparable:
+      #  - the author's commits since the month started (this is what the plugin module
+      #    puts in its versionCode, so the shell must not fall below it), and
+      #  - the successful runs of both workflows plus this one, which keeps N moving on
+      #    builds that add no commit.
+      # With N ahead of the plugin module the shell can take over the .plus package id
+      # later without Android refusing the upgrade.
       - name: Resolve the display version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,6 +79,19 @@ jobs:
           MAJOR=26
           MINOR=11
           REV=1
+          SINCE=$(printf '20%02d-%02d-01T00:00:00Z' "$MAJOR" "$MINOR")
+
+          count_commits() {
+            gh api --paginate \
+              "repos/${{ github.repository }}/commits?author=$1&since=$SINCE&per_page=100" \
+              --jq 'length' 2>/dev/null | awk '{ total += $1 } END { print total + 0 }'
+          }
+          COMMITS=0
+          for EMAIL in xuhexue@users.noreply.github.com xiaoxuelive@outlook.com; do
+            C=$(count_commits "$EMAIL")
+            if [ "${C:-0}" -gt "$COMMITS" ]; then COMMITS=$C; fi
+          done
+
           count_runs() {
             local id
             id=$(gh api "repos/${{ github.repository }}/actions/workflows/$1" --jq '.id' 2>/dev/null || true)
@@ -82,12 +102,15 @@ jobs:
           }
           A=$(count_runs build-plugin.yml)
           B=$(count_runs flutter-ui.yml)
-          N=$((A + B + 1))
+          RUNS=$((A + B + 1))
+
+          N=$COMMITS
+          if [ "$RUNS" -gt "$N" ]; then N=$RUNS; fi
           CAPPED=$(( N > 999 ? 999 : N ))
           VCODE=$(( MAJOR * 10000000 + MINOR * 100000 + REV * 1000 + CAPPED ))
           echo "VERSION=${MAJOR}.${MINOR}.${REV}-Dev.${N}" >> "$GITHUB_ENV"
           echo "VCODE=$VCODE" >> "$GITHUB_ENV"
-          echo "shell version $MAJOR.$MINOR.$REV-Dev.$N (versionCode $VCODE; plugin runs $A, shell runs $B)"
+          echo "shell version $MAJOR.$MINOR.$REV-Dev.$N (versionCode $VCODE; commits $COMMITS, runs $RUNS)"
 
       # Sign with the repository release keystore: debug keys are regenerated on every
       # runner, so a new shell build would refuse to install over the previous one.
