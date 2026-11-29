@@ -4,7 +4,7 @@
 // 旧版每个页面做过什么，留在仓库的 legacy-examples/ 里做对照，不在这个工程里编译。
 //
 // 导航形态两套，按窗口宽度切：
-//  - 窄屏（< 600dp）：悬浮胶囊底栏，离底边 12dp、圆角 32dp、内容从它后面滚过去；
+//  - 窄屏（< 600dp）：贴着底边的标准 M3 底栏；
 //  - 宽屏（>= 600dp，横屏手机 / 平板 / 折叠屏展开）：左侧导航轨，底栏不再占高度。
 //
 // 主题特意只写 colorScheme 和底色：AppBarTheme / CardTheme 这些子主题类在各版本里改过名
@@ -19,11 +19,6 @@ const Color brandSeed = Color(0xFFA44E00);
 
 /// 壳的版本号；出包时安卓侧的 versionName 由 CI 覆盖。
 const String shellVersion = '0.1.0-shell';
-
-/// 悬浮底栏的三个尺寸：条高、圆角、离底边距离。改观感基本只动这几个数字。
-const double barHeight = 64;
-const double barRadius = 32;
-const double barInset = 12;
 
 /// 底栏换成左侧导航轨的宽度阈值（Material 的 Medium 起点，覆盖横屏手机与平板）。
 const double railBreakpoint = 600;
@@ -140,8 +135,6 @@ class _ShellPageState extends State<ShellPage> {
 
     return Scaffold(
       backgroundColor: pageColor,
-      // 内容从悬浮底栏后面滚过去，底栏才有「浮起来」的感觉。
-      extendBody: true,
       appBar: AppBar(
         title: Text(current.label),
         backgroundColor: pageColor,
@@ -156,7 +149,22 @@ class _ShellPageState extends State<ShellPage> {
         ),
       ),
       body: SafeArea(child: body),
-      bottomNavigationBar: _FloatingBar(index: _index, onSelect: _select),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: _select,
+        backgroundColor: pageColor,
+        indicatorColor: scheme.primary.withAlpha(31),
+        elevation: 0,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: <Widget>[
+          for (final TabSpec spec in shellTabs)
+            NavigationDestination(
+              icon: Icon(spec.icon),
+              selectedIcon: Icon(spec.selectedIcon),
+              label: spec.label,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -177,8 +185,7 @@ class _PageBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return ListView(
-      // 窄屏底部留出悬浮底栏的高度，否则最后一张卡会被压在底栏下面。
-      padding: EdgeInsets.fromLTRB(20, showTitle ? 16 : 12, 20, showTitle ? 24 : 112),
+      padding: EdgeInsets.fromLTRB(20, showTitle ? 16 : 12, 20, 24),
       children: <Widget>[
         if (showTitle) ...<Widget>[
           Text(
@@ -194,104 +201,6 @@ class _PageBody extends StatelessWidget {
           const _BuildInfo(),
         ],
       ],
-    );
-  }
-}
-
-/// 悬浮胶囊底栏：整条离底边 12dp，圆角 32dp，选中项在条内再套一个胶囊。
-class _FloatingBar extends StatelessWidget {
-  const _FloatingBar({required this.index, required this.onSelect});
-
-  final int index;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(20, 0, 20, barInset),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          // 用比页面底色深一档的容器色，纯白底上才看得出这是一条浮起的条。
-          color: scheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(barRadius),
-          border: Border.all(color: scheme.outlineVariant.withAlpha(102)),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Colors.black.withAlpha(20),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: SizedBox(
-          height: barHeight,
-          child: Row(
-            children: <Widget>[
-              for (int i = 0; i < shellTabs.length; i++)
-                Expanded(
-                  child: _BarItem(
-                    tab: shellTabs[i],
-                    selected: i == index,
-                    onTap: () => onSelect(i),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BarItem extends StatelessWidget {
-  const _BarItem({
-    required this.tab,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final TabSpec tab;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(barRadius),
-      child: Center(
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary.withAlpha(28) : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(selected ? tab.selectedIcon : tab.icon, size: 20, color: foreground),
-              const SizedBox(width: 6),
-              Text(
-                tab.label,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: foreground,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
