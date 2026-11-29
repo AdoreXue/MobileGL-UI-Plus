@@ -7,6 +7,7 @@
 //  - 窄屏（< 600dp）：贴着底边的标准 M3 底栏；
 //  - 宽屏（>= 600dp，横屏手机 / 平板 / 折叠屏展开）：左侧导航轨，底栏不再占高度。
 //
+// 这一版不带配色：色带由近乎中性的种子生成，界面只有黑白灰。
 // 主题特意只写 colorScheme 和底色：AppBarTheme / CardTheme 这些子主题类在各版本里改过名
 // （AppBarTheme → AppBarThemeData 之类），写在组件上也够用，省得被 Flutter 版本卡住。
 
@@ -14,8 +15,9 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
-/// 品牌主色：图标里那块琥珀橙，和旧版配色同一支。
-const Color brandSeed = Color(0xFFA44E00);
+/// 无彩色：这一版不做配色，只留黑白灰。所有的色调都由这一个近乎中性的种子生成，
+/// 主色、容器、描边都是灰阶，不再有品牌橙。
+const Color neutralSeed = Color(0xFF202020);
 
 /// 壳的版本号；出包时安卓侧的 versionName 由 CI 覆盖。
 const String shellVersion = '0.1.0-shell';
@@ -40,10 +42,10 @@ class MobileGlApp extends StatelessWidget {
   }
 }
 
-/// 主题只保留旧版的三条决定：品牌色带、浅色底压成纯白、卡片 20dp 圆角。
+/// 主题：无彩色色带 + 浅色底纯白 + 卡片 20dp 圆角。
 ThemeData buildTheme(Brightness brightness) {
   final ColorScheme scheme = ColorScheme.fromSeed(
-    seedColor: brandSeed,
+    seedColor: neutralSeed,
     brightness: brightness,
   );
   return ThemeData(
