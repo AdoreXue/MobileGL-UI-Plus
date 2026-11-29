@@ -17,6 +17,10 @@ concurrency:
   group: flutter-ui-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   shell-apk:
     runs-on: ubuntu-latest
@@ -58,6 +62,33 @@ jobs:
           cp "$RUNNER_TEMP/wrap/gradlew" "$RUNNER_TEMP/wrap/gradlew.bat" "$GITHUB_WORKSPACE/flutter_ui/android/"
           chmod +x "$GITHUB_WORKSPACE/flutter_ui/android/gradlew"
 
+      # 版本号与插件模块同一套：26.11.1-Dev.N，versionCode = 年*1e7 + 月*1e5 + 修订*1e3 + N。
+      # N 取两个工作流在 dev 上的成功次数之和 + 1，所以它一直比旧包（Dev.25x）大，
+      # 将来把壳改成 .plus 去接替旧包时，系统不会因为 versionCode 变小而拒绝升级。
+      - name: Resolve the display version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MAJOR=26
+          MINOR=11
+          REV=1
+          count_runs() {
+            local id
+            id=$(gh api "repos/${{ github.repository }}/actions/workflows/$1" --jq '.id' 2>/dev/null || true)
+            if [ -z "$id" ]; then echo 0; return; fi
+            gh api --paginate \
+              "repos/${{ github.repository }}/actions/workflows/$id/runs?branch=dev&status=success&per_page=100" \
+              --jq '.workflow_runs | length' 2>/dev/null | awk '{ total += $1 } END { print total + 0 }'
+          }
+          A=$(count_runs build-plugin.yml)
+          B=$(count_runs flutter-ui.yml)
+          N=$((A + B + 1))
+          CAPPED=$(( N > 999 ? 999 : N ))
+          VCODE=$(( MAJOR * 10000000 + MINOR * 100000 + REV * 1000 + CAPPED ))
+          echo "VERSION=${MAJOR}.${MINOR}.${REV}-Dev.${N}" >> "$GITHUB_ENV"
+          echo "VCODE=$VCODE" >> "$GITHUB_ENV"
+          echo "shell version $MAJOR.$MINOR.$REV-Dev.$N (versionCode $VCODE; plugin runs $A, shell runs $B)"
+
       # Sign with the repository release keystore: debug keys are regenerated on every
       # runner, so a new shell build would refuse to install over the previous one.
       - name: Restore the release keystore
@@ -81,8 +112,9 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           flutter build apk --release --target-platform android-arm64 \
-            --build-name "26.11.1-shell" \
-            --build-number "${{ github.run_number }}"
+            --build-name "$VERSION" \
+            --build-number "$VCODE" \
+            --dart-define=APP_VERSION="$VERSION"
 
       - uses: actions/upload-artifact@v4
         with:

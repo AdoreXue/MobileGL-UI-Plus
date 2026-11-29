@@ -24,6 +24,12 @@ flutter build apk --release --target-platform android-arm64 \
   --build-name 26.11.1-shell --build-number <run>
 ```
 
+版本号与插件模块同一套：`26.11.1-Dev.N`，`versionCode = 年×1e7 + 月×1e5 + 修订×1e3 + N`。
+`N` 取 `build-plugin.yml` 与 `flutter-ui.yml` 在 `dev` 上成功次数之和 + 1，所以它始终大于
+旧包的 `Dev.25x`；将来把壳的包名改成 `.plus` 接替旧包时，系统不会因为 versionCode 变小而
+拒绝升级。界面「构建信息」里的版本通过 `--dart-define=APP_VERSION` 灌进来，与 APK 的
+`versionName` 是同一个字符串（本地 `flutter run` 时显示 `dev`）。
+
 `compileSdk` / `targetSdk` 跟着 `flutter.compileSdkVersion` 走，不写死版本号。工具链版本不是
 随手选的：Flutter 要求 Gradle ≥ 9.3.1，AGP 用它声明「Kotlin 支持完整」的上限 9.3.1，配套
 Kotlin 插件 2.4.20，JDK 21。Gradle wrapper 由 CI 临时生成（仓库不提交 wrapper）。

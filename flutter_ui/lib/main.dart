@@ -22,8 +22,9 @@ import 'package:flutter/material.dart';
 /// 指定 [DynamicSchemeVariant.monochrome]。
 const Color neutralSeed = Color(0xFF202020);
 
-/// 壳的版本号；出包时安卓侧的 versionName 由 CI 覆盖。
-const String shellVersion = '0.1.0-shell';
+/// 版本号：出包时由 CI 用 --dart-define 灌进来，与 APK 的 versionName 是同一个字符串
+/// （26.11.1-Dev.N）。本地直接 flutter run 时是 dev，避免显示一个假版本。
+const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
 
 /// 底栏换成左侧导航轨的宽度阈值（Material 的 Medium 起点，覆盖横屏手机与平板）。
 const double railBreakpoint = 600;
@@ -317,7 +318,7 @@ class _BuildInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Map<String, String> rows = <String, String>{
-      '这一版': shellVersion,
+      '版本': appVersion,
       'Dart': Platform.version.split(' ').first,
       '平台': Platform.operatingSystem,
     };
