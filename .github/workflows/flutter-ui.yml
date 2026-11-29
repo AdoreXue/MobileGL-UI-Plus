@@ -58,8 +58,26 @@ jobs:
           cp "$RUNNER_TEMP/wrap/gradlew" "$RUNNER_TEMP/wrap/gradlew.bat" "$GITHUB_WORKSPACE/flutter_ui/android/"
           chmod +x "$GITHUB_WORKSPACE/flutter_ui/android/gradlew"
 
+      # 用仓库那把 release keystore 签名：debug 签名在 CI 上每次都是新密钥，装新版会报签名冲突。
+      - name: Restore the release keystore
+        env:
+          SIGNING_STORE_FILE_BASE64: ${{ secrets.SIGNING_STORE_FILE_BASE64 }}
+        run: |
+          if [ -z "$SIGNING_STORE_FILE_BASE64" ]; then
+            echo "no keystore secret; this build falls back to debug signing"
+            exit 0
+          fi
+          echo "$SIGNING_STORE_FILE_BASE64" | base64 -d > flutter_ui/android/keystore.jks
+          test -s flutter_ui/android/keystore.jks
+          echo "keystore restored"
+
       - name: Build the shell APK
         working-directory: flutter_ui
+        env:
+          SIGNING_STORE_FILE: ${{ github.workspace }}/flutter_ui/android/keystore.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           flutter build apk --release --target-platform android-arm64 \
             --build-name "26.11.1-shell" \
