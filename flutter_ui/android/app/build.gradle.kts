@@ -14,7 +14,7 @@ val signKeyAlias: String? = System.getenv("SIGNING_KEY_ALIAS")
 val signKeyPassword: String? = System.getenv("SIGNING_KEY_PASSWORD")
 val releaseSigningReady: Boolean =
     signStorePath != null &&
-        java.io.File(signStorePath).exists() &&
+        file(signStorePath).exists() &&
         !signStorePassword.isNullOrBlank() &&
         !signKeyAlias.isNullOrBlank() &&
         !signKeyPassword.isNullOrBlank()
