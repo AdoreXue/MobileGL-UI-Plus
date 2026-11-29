@@ -58,7 +58,8 @@ jobs:
           cp "$RUNNER_TEMP/wrap/gradlew" "$RUNNER_TEMP/wrap/gradlew.bat" "$GITHUB_WORKSPACE/flutter_ui/android/"
           chmod +x "$GITHUB_WORKSPACE/flutter_ui/android/gradlew"
 
-      # 用仓库那把 release keystore 签名：debug 签名在 CI 上每次都是新密钥，装新版会报签名冲突。
+      # Sign with the repository release keystore: debug keys are regenerated on every
+      # runner, so a new shell build would refuse to install over the previous one.
       - name: Restore the release keystore
         env:
           SIGNING_STORE_FILE_BASE64: ${{ secrets.SIGNING_STORE_FILE_BASE64 }}
