@@ -1,0 +1,70 @@
+name: Flutter UI
+
+# 只构建 flutter_ui/ 这个壳包，不碰旧的 Compose 插件包：
+# 先证明 Flutter 工具链能在 Actions 里跑通，再把打包管线搬过来。
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'flutter_ui/**'
+      - '.github/workflows/flutter-ui.yml'
+  pull_request:
+    paths:
+      - 'flutter_ui/**'
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Analyze the Dart sources
+        working-directory: flutter_ui
+        run: flutter analyze --no-fatal-infos
+
+      # flutter 工具调用的是 android/gradlew，而仓库里没有 wrapper（旧项目一直用系统 gradle）。
+      # 这里临时生成一份放进去，不把它提交进仓库。
+      - name: Provide the Gradle wrapper
+        run: |
+          mkdir -p "$RUNNER_TEMP/wrap" && cd "$RUNNER_TEMP/wrap"
+          printf "rootProject.name = 'wrap'\n" > settings.gradle
+          gradle --no-daemon wrapper --gradle-version 8.10.2 --distribution-type bin
+          mkdir -p "$GITHUB_WORKSPACE/flutter_ui/android/gradle/wrapper"
+          cp "$RUNNER_TEMP/wrap/gradle/wrapper/gradle-wrapper.jar" \
+             "$RUNNER_TEMP/wrap/gradle/wrapper/gradle-wrapper.properties" \
+             "$GITHUB_WORKSPACE/flutter_ui/android/gradle/wrapper/"
+          cp "$RUNNER_TEMP/wrap/gradlew" "$RUNNER_TEMP/wrap/gradlew.bat" "$GITHUB_WORKSPACE/flutter_ui/android/"
+          chmod +x "$GITHUB_WORKSPACE/flutter_ui/android/gradlew"
+
+      - name: Build the shell APK
+        working-directory: flutter_ui
+        run: |
+          flutter build apk --release --target-platform android-arm64 \
+            --build-name "26.11.1-shell" \
+            --build-number "${{ github.run_number }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobilegl-flutter-shell
+          path: flutter_ui/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error

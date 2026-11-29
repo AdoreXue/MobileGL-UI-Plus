@@ -1,0 +1,27 @@
+# Flutter 壳（flutter_ui）
+
+界面重做的起点。这一版只有**导航 + 主题**：四个标签页（首页 / 渲染 / 信息 / 设置），
+每页一张占位卡，说明旧版那页做过什么、并标出「功能待定」。
+
+- 包名：`ui.mobilegl.plugin`，与旧的 `ui.mobilegl.plugin.plus` 并行安装，方便对照。
+- 渲核注入、配置读写、自检、驱动扫描这些**能力还在旧模块里**，等对应页面重做时通过
+  MethodChannel 接回来；这一版没有任何 channel。
+- 旧 Compose 界面按约定移到 `legacy-examples/`，只作对照，不参与编译。
+
+## 构建
+
+只在 GitHub Actions 里构建，见 `.github/workflows/flutter-ui.yml`：
+
+```sh
+flutter analyze --no-fatal-infos
+flutter build apk --release --target-platform android-arm64 \
+  --build-name 26.11.1-shell --build-number <run>
+```
+
+`compileSdk` / `targetSdk` 跟着 `flutter.compileSdkVersion` 走，不写死版本号；Gradle wrapper
+由 CI 临时生成（仓库不提交 wrapper），AGP 8.6.0 / Kotlin 2.0.21 与旧模块一致。
+
+## 下一步（待点单）
+
+功能由用户逐项确认后再做，每做一项补一次 CI 出包。可选的下一块：后端选择 + 关键开关 +
+写入 `runtime.conf`（最小可用），然后是状态首页、自检与驱动、设备信息、设置、关于。

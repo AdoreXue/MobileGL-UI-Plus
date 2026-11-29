@@ -1,0 +1,41 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+// compileSdk / targetSdk / ndk 全部跟 Flutter 自己声明的版本走：这几个值必须和当前
+// Flutter SDK 对齐，写死会在下一次升级时炸构建。
+android {
+    namespace = "ui.mobilegl.plugin"
+    compileSdk = flutter.compileSdkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    defaultConfig {
+        // 用户指定的包名：与旧的 .plus 包并行安装，方便对比。
+        applicationId = "ui.mobilegl.plugin"
+        minSdk = 26
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    buildTypes {
+        release {
+            // 壳包只用于自己验收，签名沿用 debug key；正式发布要换回仓库的 keystore。
+            signingConfig = signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}
