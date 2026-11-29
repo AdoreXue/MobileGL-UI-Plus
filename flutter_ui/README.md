@@ -18,8 +18,12 @@ flutter build apk --release --target-platform android-arm64 \
   --build-name 26.11.1-shell --build-number <run>
 ```
 
-`compileSdk` / `targetSdk` 跟着 `flutter.compileSdkVersion` 走，不写死版本号；Gradle wrapper
-由 CI 临时生成（仓库不提交 wrapper），AGP 8.6.0 / Kotlin 2.0.21 与旧模块一致。
+`compileSdk` / `targetSdk` 跟着 `flutter.compileSdkVersion` 走，不写死版本号。工具链版本不是
+随手选的：Flutter 要求 Gradle ≥ 9.3.1，AGP 用它声明「Kotlin 支持完整」的上限 9.3.1，配套
+Kotlin 插件 2.4.20，JDK 21。Gradle wrapper 由 CI 临时生成（仓库不提交 wrapper）。
+
+`android.newDsl=false` / `android.builtInKotlin=false` 是 AGP 9 的两个开关，在这里保持与 Flutter
+模板一致的行为，不要删。
 
 ## 下一步（待点单）
 

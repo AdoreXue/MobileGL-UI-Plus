@@ -27,11 +27,12 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
+      # Flutter 要求 Gradle >= 9.3.1；AGP 9.3.1 + Kotlin 2.4.20 是它声明「支持完整」的组合。
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '9.5.0'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -48,7 +49,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/wrap" && cd "$RUNNER_TEMP/wrap"
           printf "rootProject.name = 'wrap'\n" > settings.gradle
-          gradle --no-daemon wrapper --gradle-version 8.10.2 --distribution-type bin
+          gradle --no-daemon wrapper --gradle-version 9.5.0 --distribution-type bin
           mkdir -p "$GITHUB_WORKSPACE/flutter_ui/android/gradle/wrapper"
           cp "$RUNNER_TEMP/wrap/gradle/wrapper/gradle-wrapper.jar" \
              "$RUNNER_TEMP/wrap/gradle/wrapper/gradle-wrapper.properties" \
