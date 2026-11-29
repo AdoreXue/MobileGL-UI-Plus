@@ -1,7 +1,7 @@
 name: Flutter UI
 
-# 只构建 flutter_ui/ 这个壳包，不碰旧的 Compose 插件包：
-# 先证明 Flutter 工具链能在 Actions 里跑通，再把打包管线搬过来。
+# Builds only the flutter_ui shell. The Compose plugin package keeps its own workflow
+# until the packaging pipeline (prebuilt .so, signing, version numbers) moves over.
 on:
   push:
     branches: [dev]
@@ -29,7 +29,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Flutter 要求 Gradle >= 9.3.1；AGP 9.3.1 + Kotlin 2.4.20 是它声明「支持完整」的组合。
+      # Flutter requires Gradle 9.3.1 or newer; AGP 9.3.1 with Kotlin 2.4.20 is the
+      # combination it declares full support for.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
@@ -43,8 +44,8 @@ jobs:
         working-directory: flutter_ui
         run: flutter analyze --no-fatal-infos
 
-      # flutter 工具调用的是 android/gradlew，而仓库里没有 wrapper（旧项目一直用系统 gradle）。
-      # 这里临时生成一份放进去，不把它提交进仓库。
+      # The flutter tool runs android/gradlew, and this repository carries no wrapper
+      # (the old project always used the system gradle). Generate one here, do not commit it.
       - name: Provide the Gradle wrapper
         run: |
           mkdir -p "$RUNNER_TEMP/wrap" && cd "$RUNNER_TEMP/wrap"
